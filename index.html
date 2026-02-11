@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مين راعي السالفة؟ | هبة</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --blue: #00a8ff; --dark: #1a1a1a; --red: #c0392b; }
+        body { background: var(--dark); color: white; font-family: 'Tajawal', sans-serif; text-align: center; padding: 20px; direction: rtl; }
+        .container { max-width: 500px; margin: auto; background: #222; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        input, textarea, select { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #444; background: #333; color: white; font-family: 'Tajawal'; box-sizing: border-box; }
+        .btn { width: 100%; background: var(--blue); color: white; border: none; padding: 15px; border-radius: 10px; cursor: pointer; font-size: 18px; font-weight: bold; margin-top: 10px; }
+        .player-tag { background: #444; padding: 5px 10px; border-radius: 5px; margin: 5px; display: inline-block; }
+        #story-display { background: #333; padding: 20px; border-radius: 15px; margin-top: 20px; border: 2px dashed var(--blue); display: none; font-size: 20px; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🕵️‍♂️ مين راعي السالفة؟</h1>
+    
+    <div id="setup-stage">
+        <p>سجل أسماء اللاعبين:</p>
+        <input type="text" id="playerName" placeholder="اكتب اسم اللاعب...">
+        <button class="btn" onclick="addPlayer()">إضافة لاعب +</button>
+        <div id="playersList" style="margin-top:15px"></div>
+        <button id="start-btn" class="btn" style="background:var(--red); display:none;" onclick="startWriting()">ابدأ تدوين السوالف</button>
+    </div>
+
+    <div id="writing-stage" class="hidden">
+        <h3 id="currentWriter">دور اللاعب: ...</h3>
+        <textarea id="storyInput" placeholder="اكتب سالفتك هنا.. (خلها قوية عشان ما يصيدونك!)"></textarea>
+        <button class="btn" onclick="submitStory()">حفظ السالفة وإعطاء الجوال للي بعدك</button>
+    </div>
+
+    <div id="play-stage" class="hidden">
+        <button class="btn" style="background:#f1c40f; color:black" onclick="revealRandomStory()">اسحب سالفة عشوائية 🎲</button>
+        <div id="story-display"></div>
+        
+        <div id="voting-area" class="hidden" style="margin-top:30px">
+            <p>بعد التحقيق.. صوتوا مين تتوقعون صاحب السالفة؟</p>
+            <select id="voteSelect"></select>
+            <button class="btn" onclick="finalVote()">كشف النتيجة النهائية</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let players = [];
+    let stories = [];
+    let currentPlayerIndex = 0;
+
+    function addPlayer() {
+        let name = document.getElementById('playerName').value;
+        if(name) {
+            players.push({name: name, story: ""});
+            document.getElementById('playerName').value = "";
+            updatePlayersList();
+            if(players.length >= 2) document.getElementById('start-btn').style.display = "block";
+        }
+    }
+
+    function updatePlayersList() {
+        const list = document.getElementById('playersList');
+        list.innerHTML = players.map(p => `<span class="player-tag">${p.name}</span>`).join('');
+    }
+
+    function startWriting() {
+        document.getElementById('setup-stage').classList.add('hidden');
+        document.getElementById('writing-stage').classList.remove('hidden');
+        updateWriterName();
+    }
+
+    function updateWriterName() {
+        document.getElementById('currentWriter').innerText = "دور اللاعب: " + players[currentPlayerIndex].name;
+    }
+
+    function submitStory() {
+        let storyText = document.getElementById('storyInput').value;
+        if(storyText) {
+            stories.push({name: players[currentPlayerIndex].name, text: storyText});
+            document.getElementById('storyInput').value = "";
+            currentPlayerIndex++;
+
+            if(currentPlayerIndex < players.length) {
+                updateWriterName();
+                alert("تم الحفظ! عط الجوال للاعب التالي.");
+            } else {
+                alert("الكل كتب سوالفه! الحين وقت الجد.");
+                startPlaying();
+            }
+        }
+    }
+
+    function startPlaying() {
+        document.getElementById('writing-stage').classList.add('hidden');
+        document.getElementById('play-stage').classList.remove('hidden');
+        
+        // تعبئة قائمة التصويت بالأسماء
+        const voteSelect = document.getElementById('voteSelect');
+        voteSelect.innerHTML = players.map(p => `<option value="${p.name}">${p.name}</option>`).join('');
+    }
+
+    let selectedStory = null;
+    function revealRandomStory() {
+        if(stories.length > 0) {
+            let idx = Math.floor(Math.random() * stories.length);
+            selectedStory = stories[idx];
+            const display = document.getElementById('story-display');
+            display.innerText = "يقول راعي السالفة: " + selectedStory.text;
+            display.style.display = 'block';
+            document.getElementById('voting-area').classList.remove('hidden');
+        }
+    }
+
+    function finalVote() {
+        let votedName = document.getElementById('voteSelect').value;
+        if(votedName === selectedStory.name) {
+            alert("صح! " + selectedStory.name + " هو راعي السالفة. انكفش المسكين! 😂");
+        } else {
+            alert("خطأ! راعي السالفة الحقيقي هو: " + selectedStory.name + ". قدر يخدعكم! 😎");
+        }
+        location.reload(); // إعادة اللعبة
+    }
+</script>
+</body>
+</html>
